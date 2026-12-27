@@ -626,7 +626,8 @@ TemplateDef* Parser::template_name_arg() {
             next();
             return static_cast<TemplateDef*>(e->p);
         }
-        if (!e && ns == qual_std && peek().sym == S_function && peek(1).kind != Tok::Lt
+        if (!e && ns == qual_none && peek().sym == S_function) maybe_check_std_prefix();
+        if (!e && (ns == qual_std || ns == qual_none) && peek().sym == S_function && peek(1).kind != Tok::Lt
             && peek(1).kind != Tok::ColonColon) {
             next();
             return function_template();
@@ -4924,6 +4925,13 @@ Type* Parser::instantiate_class(TemplateDef* td, Vec<TArg> args) {
                            return is_dependent(a.ty) || (!a.ty && !a.tt && a.vph) || (a.tt && a.tt->ttp_index >= 0);
                        }))) [[unlikely]]
         return tree_template_id(td, std::move(args));
+    if (function_template_ && td == function_template_) {
+        args = template_args(td, std::move(args));
+        Type* sig = args.size() == 1 ? args[0].ty : nullptr;
+        if (!sig || (sig->kind != TypeKind::Func && sig->kind != TypeKind::TParam))
+            fatal(peek().loc(), "std::function needs a function type");
+        return function_wrapper(sig);
+    }
     static const UnorderedSet<u32> lazy_args = [] {
         UnorderedSet<u32> r;
         for (const char* n : {"conditional", "conjunction", "disjunction", "__ftl_junc", "type_identity", "remove_cv",
