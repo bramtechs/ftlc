@@ -1075,6 +1075,27 @@ Expr* Parser::call_through_pointer(Expr* fp, Type* fty, Vec<Expr*>& args, SrcLoc
     return r;
 }
 
+// std::function is built in rather than declared in the runtime image. Give it
+// a template identity so it works in template-template arguments and deduction.
+TemplateDef* Parser::function_template() {
+    if (function_template_) return function_template_;
+    function_template_ = arena().make<TemplateDef>();
+    function_template_->name = S_function;
+    function_template_->is_class = true;
+    function_template_->runtime = true;
+    function_template_->class_fwd = true;
+    for (u32 ns = 1; ns < nss_.size(); ++ns)
+        if (nss_[ns].sym == S_std && !nss_[ns].parent) {
+            function_template_->ns = ns;
+            break;
+        }
+    TParamDef signature;
+    signature.sym = interner().intern("Signature");
+    signature.is_type = true;
+    function_template_->params.push_back(signature);
+    return function_template_;
+}
+
 Type* Parser::function_wrapper(Type* fty, bool move_only) {
     String key = (move_only ? "M:" : "") + wrap_key(fty);
     Type*& t = fn_wrappers_[key];
@@ -1087,6 +1108,11 @@ Type* Parser::function_wrapper(Type* fty, bool move_only) {
     t->base = fty;
     fn_wrapper_types_.insert(t->sd);
     t->sd->fn_wrapper = true;
+    if (!move_only) {
+        TemplateDef* td = function_template();
+        t->sd->tmpl = td;
+        t->sd->bindings.push_back({td->params[0].sym, {fty, 0}});
+    }
     if (move_only) {
         move_only_wrappers_.insert(t->sd);
         t->sd->sm.deleted |= SmCopyCtor | SmCopyAssign;

@@ -626,6 +626,11 @@ TemplateDef* Parser::template_name_arg() {
             next();
             return static_cast<TemplateDef*>(e->p);
         }
+        if (!e && ns == qual_std && peek().sym == S_function && peek(1).kind != Tok::Lt
+            && peek(1).kind != Tok::ColonColon) {
+            next();
+            return function_template();
+        }
         auto injected = [&](Type* t) {
             auto in = [&](Type* c) {
                 for (; c && c->is_struct() && c->sd; c = c->sd->outer)

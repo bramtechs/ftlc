@@ -3326,6 +3326,7 @@ class Parser {
     UnorderedMap<String, Vec<MfpBase>> mfp_bases_;
     OrderedMap<String, FpInfo> fp_dispatchers_;
     UnorderedMap<String, Type*> fn_wrappers_;
+    TemplateDef* function_template_ = nullptr;
     UnorderedSet<StructDef*> fn_wrapper_types_;
     UnorderedSet<StructDef*> move_only_wrappers_;
     bool wrapper_accepts(Type* w, Type* arg);
@@ -3373,6 +3374,7 @@ class Parser {
     Expr* call_dispatcher(Func* d, Expr* fp, Vec<Expr*> a, SrcLoc loc);
     Expr* call_through_pointer(Expr* fp, Type* fty, Vec<Expr*>& args, SrcLoc loc);
     Type* function_wrapper(Type* fty, bool move_only = false);
+    TemplateDef* function_template();
     bool is_function_wrapper(Type* t) const { return t->is_struct() && t->sd->fn_wrapper; }
     static bool scalar_or_ref_to_scalar(const Type* t) {
         return t->is_scalar() || (t->kind == TypeKind::Ref && t->base->is_scalar());
