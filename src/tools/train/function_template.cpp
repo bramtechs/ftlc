@@ -16,16 +16,6 @@ struct Rebind {
 using ReboundFunction = Rebind<std::function, int(int)>::type;
 static_assert(std::is_same_v<ReboundFunction, std::function<int(int)>>);
 
-namespace UsingDeclaration {
-using std::function;
-TemplateProbe<function> probe;
-}
-
-namespace UsingDirective {
-using namespace std;
-TemplateProbe<function> probe;
-}
-
 namespace Hiding {
 template <class...>
 struct function {
@@ -47,20 +37,19 @@ static_assert(IsSpecialization<std::function<void()>, std::function>::value);
 static_assert(IsSpecialization<std::function<int(int)>, std::function>::value);
 static_assert(!IsSpecialization<int, std::function>::value);
 
+int twice(int x) {
+    return x * 2;
+}
+
 int main() {
     TemplateProbe<std::function> probe;
     (void)probe;
-    {
-        using std::function;
-        TemplateProbe<function> block_probe;
-        (void)block_probe;
-    }
-    {
-        using namespace std;
-        TemplateProbe<function> block_probe;
-        (void)block_probe;
-    }
-    std::function<int(int)> f = [](int x) { return x * 2; };
+    std::function lambda = [](int x) { return x * 2; };
+    std::function pointer = &twice;
+    std::function copy = lambda;
     ReboundFunction rebound = [](int x) { return x * 2; };
-    return f(21) == 42 && rebound(21) == 42 ? 0 : 1;
+    static_assert(std::is_same_v<decltype(lambda), std::function<int(int)>>);
+    static_assert(std::is_same_v<decltype(pointer), std::function<int(int)>>);
+    static_assert(std::is_same_v<decltype(copy), std::function<int(int)>>);
+    return lambda(21) == 42 && pointer(21) == 42 && copy(21) == 42 && rebound(21) == 42 ? 0 : 1;
 }

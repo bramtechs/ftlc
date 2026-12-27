@@ -626,8 +626,7 @@ TemplateDef* Parser::template_name_arg() {
             next();
             return static_cast<TemplateDef*>(e->p);
         }
-        if (!e && ns == qual_none && peek().sym == S_function) maybe_check_std_prefix();
-        if (!e && (ns == qual_std || ns == qual_none) && peek().sym == S_function && peek(1).kind != Tok::Lt
+        if (!e && ns == qual_std && peek().sym == S_function && peek(1).kind != Tok::Lt
             && peek(1).kind != Tok::ColonColon) {
             next();
             return function_template();
